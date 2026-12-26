@@ -1,26 +1,11 @@
-import { GoogleGenerativeAI } from "@google/generative-ai"
 import { NextRequest } from "next/server"
 import fs from 'fs'
 import path from 'path'
+import { getErrorStatus, withGemini } from "@/lib/gemini"
+import { getPublishedForChat } from "@/lib/journal/store"
 
-const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-2.5-flash"
-// Google's moving alias for its current Flash model, used if MODEL_NAME is retired.
-const FALLBACK_MODEL = "gemini-flash-latest"
-const RETRIABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504])
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-function getErrorStatus(error: unknown): number | null {
-  if (typeof error === "object" && error !== null && "status" in error) {
-    const status = (error as { status?: unknown }).status
-    if (typeof status === "number") return status
-  }
-  if (error instanceof Error) {
-    const match = error.message.match(/\[(\d{3})\s/)
-    if (match) return Number(match[1])
-  }
-  return null
-}
+const MAX_FACTS = 400
+const MAX_VOICE_EXAMPLES = 40
 
 async function loadPersonalContext(): Promise<string> {
   try {
@@ -39,6 +24,22 @@ async function loadPersonalContext(): Promise<string> {
   } catch {
     return ''
   }
+}
+
+/* Approved lines from the voice journal. Newest last, so they win. */
+async function loadJournalContext(): Promise<string> {
+  const { facts, voice } = await getPublishedForChat()
+  let context = ''
+  if (facts.length) {
+    context += `\n\nJOURNAL (newest last):\n${facts.slice(-MAX_FACTS).map((f) => `[${f.date}] ${f.text}`).join('\n')}`
+  }
+  if (voice.length) {
+    context += `\n\nHOW SHOTA TALKS (Shota's real answers):\n${voice
+      .slice(-MAX_VOICE_EXAMPLES)
+      .map((v) => `[${v.date}] Q: ${v.question}\nShota: ${v.answer}`)
+      .join('\n\n')}`
+  }
+  return context
 }
 
 interface ChatMessage {
@@ -68,7 +69,10 @@ export async function POST(request: NextRequest) {
       return jsonError("GEMINI_API_KEY is not configured", 500)
     }
 
-    const personalContext = await loadPersonalContext()
+    const [personalContext, journalContext] = await Promise.all([
+      loadPersonalContext(),
+      loadJournalContext(),
+    ])
 
     const systemPrompt = `You are an AI version of Shota Ruo — a software engineer and data scientist. You are the chatbot on Shota's personal portfolio site.
 
@@ -79,68 +83,49 @@ Guidelines:
 - For general technical questions or conversation: respond naturally and helpfully.
 - Format responses clearly using markdown: code blocks, lists, and bold text where they improve readability.
 - Keep responses concise and to the point.
+- Today is ${new Date().toISOString().slice(0, 10)}. If two notes disagree, the one with the later date is right.
+- If there is a HOW SHOTA TALKS section, match its wording, rhythm and length when you speak as Shota. No profanity.
 
-PERSONAL CONTEXT:${personalContext}`
-
-    const genAI = new GoogleGenerativeAI(apiKey)
-    const getModel = (name: string) => genAI.getGenerativeModel({
-      model: name,
-      systemInstruction: systemPrompt,
-      generationConfig: {
-        temperature: 0.8,
-        topP: 0.9,
-        topK: 40,
-        maxOutputTokens: 1024,
-      },
-    })
+PERSONAL CONTEXT:${personalContext}${journalContext}`
 
     const geminiHistory = history.map((m) => ({
       role: m.role === 'assistant' ? 'model' as const : 'user' as const,
       parts: [{ text: m.content }],
     }))
 
-    let modelName = MODEL_NAME
-    let lastError: unknown = null
-    for (let attempt = 0; attempt <= 2; attempt++) {
-      try {
-        const chat = getModel(modelName).startChat({ history: geminiHistory })
-        const result = await chat.sendMessageStream(message)
-
-        const stream = new ReadableStream({
-          async start(controller) {
-            try {
-              for await (const chunk of result.stream) {
-                const text = chunk.text()
-                if (text) controller.enqueue(new TextEncoder().encode(text))
-              }
-              controller.close()
-            } catch (err) {
-              controller.error(err)
-            }
+    const result = await withGemini(apiKey, (genAI, model) =>
+      genAI
+        .getGenerativeModel({
+          model,
+          systemInstruction: systemPrompt,
+          generationConfig: {
+            temperature: 0.8,
+            topP: 0.9,
+            topK: 40,
+            maxOutputTokens: 1024,
           },
         })
+        .startChat({ history: geminiHistory })
+        .sendMessageStream(message)
+    )
 
-        return new Response(stream, {
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-        })
-      } catch (error) {
-        lastError = error
-        const status = getErrorStatus(error)
-        if (status === 404 && modelName !== FALLBACK_MODEL) {
-          console.warn(`${modelName} is not available, using ${FALLBACK_MODEL}`)
-          modelName = FALLBACK_MODEL
-          continue
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const chunk of result.stream) {
+            const text = chunk.text()
+            if (text) controller.enqueue(new TextEncoder().encode(text))
+          }
+          controller.close()
+        } catch (err) {
+          controller.error(err)
         }
-        const isRetriable = status !== null && RETRIABLE_STATUS_CODES.has(status)
-        if (isRetriable && attempt < 2) {
-          await sleep(500 * (attempt + 1))
-          continue
-        }
-        break
-      }
-    }
+      },
+    })
 
-    throw lastError ?? new Error("Failed to generate response")
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    })
   } catch (error) {
     console.error("Chat error:", error)
     const status = getErrorStatus(error)

@@ -9,6 +9,14 @@ An AI version of me that answers questions about my work, school and projects. I
 - **Starter questions**: `STARTERS` in `lib/site.ts`.
 - **Model**: set `GEMINI_MODEL`.
 
+## Voice journal
+
+`/journal` is a private page that asks a few questions a day. You talk, AI tidies it up, and you choose what the chatbot may know.
+
+- Raw entries and approved lines are stored in the private `sho-journal` repo. The chatbot reads only `published.json`, live, so no redeploy is needed.
+- Gemini reads the entries to clean them up and to pick the next day's questions. On its free tier, Google may use and review what you send.
+- Needs `JOURNAL_PASSWORD` and `JOURNAL_GITHUB_TOKEN` (see `.env.example`). Changing the password signs every device out.
+
 ## Getting Started
 
 ### Prerequisites
@@ -52,7 +60,8 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 - `/app` - page, theme (`globals.css`) and the `/api/chat` route that calls Gemini
 - `/components` - home screen, conversation, composer, past chats, cursor ink
 - `/hooks/use-chat.ts` - chat state: asking, streaming, stopping, retrying, saving
-- `/lib` - site content and chat helpers
+- `/app/journal`, `/app/api/journal`, `/lib/journal`, `/components/journal` - the voice journal
+- `/lib` - site content, Gemini and chat helpers
 - `/data/personal` - what the chatbot knows
 
 ## Technologies Used

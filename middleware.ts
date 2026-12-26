@@ -8,7 +8,11 @@ interface RateLimitEntry {
 const store = new Map<string, RateLimitEntry>()
 
 const WINDOW_MS = 60_000  // 1 minute
-const MAX_REQUESTS = 10   // per IP per window
+// Requests per IP per window. Password guesses get fewer.
+const LIMITS: Record<string, number> = {
+  "/api/chat": 10,
+  "/api/journal/session": 5,
+}
 
 export function middleware(request: NextRequest) {
   const ip =
@@ -16,15 +20,17 @@ export function middleware(request: NextRequest) {
     request.headers.get("x-real-ip") ??
     "unknown"
 
+  const path = request.nextUrl.pathname
+  const key = `${path} ${ip}`
   const now = Date.now()
-  const entry = store.get(ip)
+  const entry = store.get(key)
 
   if (!entry || now > entry.reset) {
-    store.set(ip, { count: 1, reset: now + WINDOW_MS })
+    store.set(key, { count: 1, reset: now + WINDOW_MS })
     return NextResponse.next()
   }
 
-  if (entry.count >= MAX_REQUESTS) {
+  if (entry.count >= (LIMITS[path] ?? 10)) {
     const retryAfter = Math.ceil((entry.reset - now) / 1000)
     return NextResponse.json(
       { error: `Too many requests. Try again in ${retryAfter} seconds.` },
@@ -37,5 +43,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/api/chat",
+  matcher: ["/api/chat", "/api/journal/session"],
 }
