@@ -1,14 +1,13 @@
 # sho.ai
 
-An AI chatbot powered by Google Gemini API with beautiful animated backgrounds and interactive cursor effects.
+An AI version of me that answers questions about my work, school and projects. It shares its look with [shotacurtisruo.cc](https://shotacurtisruo.cc).
 
-## Features
+## Changing things
 
-- 🤖 **AI Chat Interface** - Chat with Google Gemini AI
-- 🎨 **Fluid Animated Background** - Beautiful gradient animations using Framer Motion
-- ✨ **Splash Cursor Effect** - Interactive ripple effects on mouse movement
-- 💎 **Modern UI** - Built with shadcn/ui components and Tailwind CSS
-- ⚡ **Next.js 15** - Fast and optimized with the latest Next.js features
+- **What it knows**: the `.txt` files in `data/personal`. Everything in there is public, both in this repo and through the chatbot.
+- **Profile picture**: replace `public/pfp.jpg` (strip its metadata first, phone photos carry GPS). Adjust the crop with `PORTRAIT.focus` in `lib/site.ts`.
+- **Starter questions**: `STARTERS` in `lib/site.ts`.
+- **Model**: set `GEMINI_MODEL`.
 
 ## Getting Started
 
@@ -50,14 +49,11 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## Project Structure
 
-- `/app` - Next.js app directory with pages and API routes
-  - `/api/chat` - API endpoint for Gemini AI integration
-- `/components` - React components
-  - `/ui` - shadcn/ui components (Button, Input, Card)
-  - `animated-background.tsx` - Fluid gradient background
-  - `splash-cursor.tsx` - Interactive cursor effect
-  - `chat-interface.tsx` - Main chat UI
-- `/lib` - Utility functions
+- `/app` - page, theme (`globals.css`) and the `/api/chat` route that calls Gemini
+- `/components` - home screen, conversation, composer, past chats, cursor ink
+- `/hooks/use-chat.ts` - chat state: asking, streaming, stopping, retrying, saving
+- `/lib` - site content and chat helpers
+- `/data/personal` - what the chatbot knows
 
 ## Technologies Used
 

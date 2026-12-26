@@ -54,7 +54,7 @@ function pointerPrototype(): Pointer {
 
 export default function SplashCursor({
   SIM_RESOLUTION = 128,
-  DYE_RESOLUTION = 1440,
+  DYE_RESOLUTION = 720,
   CAPTURE_RESOLUTION = 512,
   DENSITY_DISSIPATION = 3.5,
   VELOCITY_DISSIPATION = 2,
@@ -73,6 +73,7 @@ export default function SplashCursor({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const pointers: Pointer[] = [pointerPrototype()];
 
@@ -852,15 +853,25 @@ export default function SplashCursor({
 
     let lastUpdateTime = Date.now();
     let colorUpdateTimer = 0.0;
+    const IDLE_AFTER_MS = 4000;
+    let lastInputTime = Date.now();
+    const markInput = () => {
+      lastInputTime = Date.now();
+    };
+    for (const type of ['mousemove', 'mousedown', 'touchstart', 'touchmove', 'resize']) {
+      window.addEventListener(type, markInput, { passive: true });
+    }
 
     function updateFrame() {
+      requestAnimationFrame(updateFrame);
+      // The ink has fully faded by now, so stop simulating until the next move.
+      if (Date.now() - lastInputTime > IDLE_AFTER_MS) return;
       const dt = calcDeltaTime();
       if (resizeCanvas()) initFramebuffers();
       updateColors(dt);
       applyInputs();
       step(dt);
       render(null);
-      requestAnimationFrame(updateFrame);
     }
 
     function calcDeltaTime() {
@@ -1045,9 +1056,9 @@ export default function SplashCursor({
 
     function clickSplat(pointer: Pointer) {
       const color = generateColor();
-      color.r *= 10;
-      color.g *= 10;
-      color.b *= 10;
+      color.r *= 2.5;
+      color.g *= 2.5;
+      color.b *= 2.5;
       const dx = 10 * (Math.random() - 0.5);
       const dy = 30 * (Math.random() - 0.5);
       splat(pointer.texcoordX, pointer.texcoordY, dx, dy, color);
@@ -1130,10 +1141,11 @@ export default function SplashCursor({
     }
 
     function generateColor(): ColorRGB {
-      const c = HSVtoRGB(Math.random(), 1.0, 1.0);
-      c.r *= 0.15;
-      c.g *= 0.15;
-      c.b *= 0.15;
+      // Cream to moss, low saturation, so the ink stays in the site's palette.
+      const c = HSVtoRGB(0.11 + Math.random() * 0.16, 0.12 + Math.random() * 0.3, 1.0);
+      c.r *= 0.05;
+      c.g *= 0.05;
+      c.b *= 0.05;
       return c;
     }
 
@@ -1201,7 +1213,6 @@ export default function SplashCursor({
       const posX = scaleByPixelRatio(e.clientX);
       const posY = scaleByPixelRatio(e.clientY);
       const color = generateColor();
-      updateFrame();
       updatePointerMoveData(pointer, posX, posY, color);
       document.body.removeEventListener('mousemove', handleFirstMouseMove);
     }
@@ -1221,7 +1232,6 @@ export default function SplashCursor({
       for (let i = 0; i < touches.length; i++) {
         const posX = scaleByPixelRatio(touches[i].clientX);
         const posY = scaleByPixelRatio(touches[i].clientY);
-        updateFrame();
         updatePointerDownData(pointer, touches[i].identifier, posX, posY);
       }
       document.body.removeEventListener('touchstart', handleFirstTouchStart);
@@ -1289,11 +1299,12 @@ export default function SplashCursor({
         position: 'fixed',
         top: 0,
         left: 0,
-        zIndex: 50,
+        zIndex: 0,
         pointerEvents: 'none',
         width: '100%',
         height: '100%'
       }}
+      aria-hidden="true"
     >
       <canvas
         ref={canvasRef}

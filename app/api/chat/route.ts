@@ -3,7 +3,9 @@ import { NextRequest } from "next/server"
 import fs from 'fs'
 import path from 'path'
 
-const MODEL_NAME = "gemini-2.5-flash"
+const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-2.5-flash"
+// Google's moving alias for its current Flash model, used if MODEL_NAME is retired.
+const FALLBACK_MODEL = "gemini-flash-latest"
 const RETRIABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504])
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -81,8 +83,8 @@ Guidelines:
 PERSONAL CONTEXT:${personalContext}`
 
     const genAI = new GoogleGenerativeAI(apiKey)
-    const model = genAI.getGenerativeModel({
-      model: MODEL_NAME,
+    const getModel = (name: string) => genAI.getGenerativeModel({
+      model: name,
       systemInstruction: systemPrompt,
       generationConfig: {
         temperature: 0.8,
@@ -97,10 +99,11 @@ PERSONAL CONTEXT:${personalContext}`
       parts: [{ text: m.content }],
     }))
 
+    let modelName = MODEL_NAME
     let lastError: unknown = null
     for (let attempt = 0; attempt <= 2; attempt++) {
       try {
-        const chat = model.startChat({ history: geminiHistory })
+        const chat = getModel(modelName).startChat({ history: geminiHistory })
         const result = await chat.sendMessageStream(message)
 
         const stream = new ReadableStream({
@@ -123,6 +126,11 @@ PERSONAL CONTEXT:${personalContext}`
       } catch (error) {
         lastError = error
         const status = getErrorStatus(error)
+        if (status === 404 && modelName !== FALLBACK_MODEL) {
+          console.warn(`${modelName} is not available, using ${FALLBACK_MODEL}`)
+          modelName = FALLBACK_MODEL
+          continue
+        }
         const isRetriable = status !== null && RETRIABLE_STATUS_CODES.has(status)
         if (isRetriable && attempt < 2) {
           await sleep(500 * (attempt + 1))
