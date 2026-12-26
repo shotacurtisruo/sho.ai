@@ -6,7 +6,7 @@
 export const PORTRAIT = {
   src: "/pfp.jpg",
   alt: "Shota Ruo",
-  focus: "50% 45%",
+  focus: "50% 43.5%",
 }
 
 export const LINKS = {
