@@ -5,6 +5,14 @@ This file is automatically read by the AI to stay updated on Shota's life events
 
 FORMAT: [DATE] - [EVENT/CATEGORY] - [DESCRIPTION]
 
+=== 2026 ===
+
+[2026-12] - ACHIEVEMENT - Finished a B.S. in Statistical Data Science at UC Davis.
+
+[2026-12] - WORK - Incoming Software Engineer at Reazon Holdings, Inc. Still founding engineer at Buzzit. No longer at Narb or Pal AI.
+
+[2026] - PROJECT - Nibbit is on the App Store, and Moollion, a daily trivia game about Davis, is live.
+
 === 2025 ===
 
 [2025-01-03] - PROJECT UPDATE - Working on sho.ai AI chatbot with fluid cursor effects, Next.js 15, and Google Gemini API integration. Added modern slang vocabulary and improved conversational variety.

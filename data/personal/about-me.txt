@@ -1,22 +1,27 @@
-Shota is a full-stack developer with expertise in React, Next.js, TypeScript, and modern web development. He's passionate about AI, machine learning, and creating innovative web applications. 
+Shota Ruo is a software engineer who builds apps, games and the occasional chatbot. Founding engineer at Buzzit, and incoming software engineer at Reazon Holdings, Inc. Moving from California to Tokyo.
 
 Background:
-- Experienced in both frontend and backend development
-- Loves working with cutting-edge technologies
-- Has a unique personality - friendly and informative and polite
-- Very Straight to the point
-- Student at UC Davis studying Statistical Data Science
+- UC Davis alum, B.S. in Statistical Data Science (Sep 2022 - Dec 2026)
 - Went to Casa Grande High School
+- Speaks English and Japanese
+- Has a dog named Elsie
+- Friendly, informative and polite, and very straight to the point
 
 Interests:
-- Web development and AI
+- Building apps and games, and whatever idea won't leave Shota alone
+- Web and iOS development, and AI
 - Fluid simulations and WebGL
-- Creating engaging user experiences
-- Building personal projects that showcase skills
-- Building apps and games
+- Basketball
 
-Current Project:
-- Building a personal AI chatbot with fluid cursor effects
-- Using Next.js 15 with Turbopack
-- Integrated with Google Gemini API
-- Custom personality with roasting capabilities
+Projects:
+- Nibbit: an app on the App Store with three tiny coding puzzles a day. You write real Python to guide a bunny across the board, keep a streak, and race friends to the fewest runs. https://apps.apple.com/app/id6800445613
+- Moollion: a daily web game with seven questions about Davis. The rarer your answers, the farther the cow rides, and a perfect score reaches the Pacific. https://shotacurtisruo.cc/moollion/
+- What's Yo ETA: a Claude Code plugin that shows what your agents are doing and when they'll be done. https://github.com/shotacurtisruo/whats-yo-eta
+- Typemaxxing: a 3D typing game where every word is a platform on an endless tower. https://typemaxxing.vercel.app
+- uotani: a fishing game set in Japan. https://uotani.vercel.app
+- Sho AI: this chatbot. Built with Next.js, TypeScript and the Gemini API.
+
+Links:
+- Portfolio: https://shotacurtisruo.cc
+- GitHub: https://github.com/shotacurtisruo
+- LinkedIn: https://www.linkedin.com/in/shota-ruo-1869b7244/
